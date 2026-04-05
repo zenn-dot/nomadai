@@ -1,0 +1,2832 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Тарих — История Казахстана</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Crimson+Pro:ital,wght@0,300;0,400;1,300;1,400&family=JetBrains+Mono:wght@300;400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --gold: #c9a84c;
+        --gold-light: #e8c97a;
+        --gold-dim: #7a6230;
+        --sand: #f2e8d0;
+        --sand-dark: #d4c4a0;
+        --stone: #2a2318;
+        --stone-mid: #3d3428;
+        --stone-light: #5c5040;
+        --ink: #1a1510;
+        --rust: #8b3a2a;
+        --sky: #2c4a6e;
+        --sky-light: #4a7aaa;
+        --parchment: #f7f0dc;
+        --smoke: rgba(42, 35, 24, 0.85);
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        background: var(--ink);
+        color: var(--sand);
+        font-family: "Crimson Pro", Georgia, serif;
+        overflow-x: hidden;
+        cursor: crosshair;
+      }
+
+      /* ─── GRAIN OVERLAY ─── */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+        pointer-events: none;
+        z-index: 9999;
+        opacity: 0.6;
+      }
+
+      /* ─── SCROLLBAR ─── */
+      ::-webkit-scrollbar {
+        width: 4px;
+      }
+      ::-webkit-scrollbar-track {
+        background: var(--ink);
+      }
+      ::-webkit-scrollbar-thumb {
+        background: var(--gold-dim);
+        border-radius: 2px;
+      }
+
+      /* ══════════════════════════════════════
+   LOADER
+══════════════════════════════════════ */
+      #loader {
+        position: fixed;
+        inset: 0;
+        background: var(--ink);
+        z-index: 10000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        transition:
+          opacity 0.8s ease,
+          visibility 0.8s ease;
+      }
+      #loader.hidden {
+        opacity: 0;
+        visibility: hidden;
+      }
+      .loader-ornament {
+        width: 80px;
+        height: 80px;
+        border: 1px solid var(--gold-dim);
+        border-top-color: var(--gold);
+        border-radius: 50%;
+        animation: spin 1.5s linear infinite;
+        position: relative;
+      }
+      .loader-ornament::before {
+        content: "✦";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: var(--gold);
+        font-size: 18px;
+        animation: spin-reverse 1.5s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes spin-reverse {
+        to {
+          transform: rotate(-360deg);
+        }
+      }
+      .loader-text {
+        font-family: "Cinzel", serif;
+        font-size: 11px;
+        letter-spacing: 0.4em;
+        color: var(--gold-dim);
+        margin-top: 20px;
+        animation: pulse 1.5s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 0.4;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+
+      /* ══════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════ */
+      nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 48px;
+        background: linear-gradient(
+          to bottom,
+          rgba(26, 21, 16, 0.95),
+          transparent
+        );
+        backdrop-filter: blur(2px);
+      }
+      .nav-logo {
+        font-family: "Cinzel", serif;
+        font-size: 22px;
+        font-weight: 900;
+        color: var(--gold);
+        letter-spacing: 0.08em;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .nav-logo span {
+        color: var(--sand);
+        font-weight: 400;
+        font-size: 14px;
+        letter-spacing: 0.3em;
+      }
+      .nav-links {
+        display: flex;
+        gap: 36px;
+        align-items: center;
+      }
+      .nav-links a {
+        font-family: "Cinzel", serif;
+        font-size: 11px;
+        letter-spacing: 0.25em;
+        color: var(--sand-dark);
+        text-decoration: none;
+        transition: color 0.3s;
+        text-transform: uppercase;
+      }
+      .nav-links a:hover {
+        color: var(--gold);
+      }
+      .nav-register {
+        border: 1px solid var(--gold-dim);
+        padding: 8px 20px;
+        color: var(--gold) !important;
+        transition: all 0.3s !important;
+      }
+      .nav-register:hover {
+        background: var(--gold) !important;
+        color: var(--ink) !important;
+      }
+
+      /* ══════════════════════════════════════
+   HERO — GLOBE SECTION
+══════════════════════════════════════ */
+      #hero {
+        position: relative;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      .hero-bg {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse at center,
+          #1c2c42 0%,
+          #0d1a0f 40%,
+          var(--ink) 100%
+        );
+      }
+      .stars {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      .star {
+        position: absolute;
+        background: white;
+        border-radius: 50%;
+        animation: twinkle var(--dur, 3s) ease-in-out infinite var(--delay, 0s);
+      }
+      @keyframes twinkle {
+        0%,
+        100% {
+          opacity: 0.2;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+
+      /* Globe canvas */
+      #globe-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .hero-content {
+        position: relative;
+        z-index: 10;
+        text-align: center;
+        pointer-events: none;
+      }
+      .hero-eyebrow {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        letter-spacing: 0.5em;
+        color: var(--gold);
+        text-transform: uppercase;
+        margin-bottom: 20px;
+        opacity: 0;
+        animation: fadeUp 1s ease 0.5s forwards;
+      }
+      .hero-title {
+        font-family: "Cinzel", serif;
+        font-size: clamp(52px, 8vw, 120px);
+        font-weight: 900;
+        line-height: 0.9;
+        color: var(--parchment);
+        text-shadow: 0 0 80px rgba(201, 168, 76, 0.3);
+        opacity: 0;
+        animation: fadeUp 1s ease 0.8s forwards;
+      }
+      .hero-title em {
+        font-style: normal;
+        color: var(--gold);
+        display: block;
+      }
+      .hero-sub {
+        font-size: 18px;
+        font-weight: 300;
+        font-style: italic;
+        color: var(--sand-dark);
+        margin-top: 16px;
+        opacity: 0;
+        animation: fadeUp 1s ease 1.1s forwards;
+      }
+      .hero-cta {
+        margin-top: 40px;
+        display: flex;
+        gap: 16px;
+        justify-content: center;
+        pointer-events: all;
+        opacity: 0;
+        animation: fadeUp 1s ease 1.4s forwards;
+      }
+      .btn-primary {
+        font-family: "Cinzel", serif;
+        font-size: 11px;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        padding: 14px 32px;
+        background: var(--gold);
+        color: var(--ink);
+        border: none;
+        cursor: pointer;
+        transition: all 0.3s;
+        text-decoration: none;
+        display: inline-block;
+      }
+      .btn-primary:hover {
+        background: var(--gold-light);
+        transform: translateY(-2px);
+      }
+      .btn-ghost {
+        font-family: "Cinzel", serif;
+        font-size: 11px;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        padding: 14px 32px;
+        background: transparent;
+        color: var(--sand);
+        border: 1px solid var(--stone-light);
+        cursor: pointer;
+        transition: all 0.3s;
+        text-decoration: none;
+        display: inline-block;
+      }
+      .btn-ghost:hover {
+        border-color: var(--gold);
+        color: var(--gold);
+      }
+
+      .scroll-hint {
+        position: absolute;
+        bottom: 32px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        opacity: 0;
+        animation: fadeUp 1s ease 2s forwards;
+      }
+      .scroll-hint span {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 9px;
+        letter-spacing: 0.4em;
+        color: var(--gold-dim);
+      }
+      .scroll-line {
+        width: 1px;
+        height: 40px;
+        background: linear-gradient(to bottom, var(--gold-dim), transparent);
+        animation: scrollDown 1.5s ease-in-out infinite;
+      }
+      @keyframes scrollDown {
+        0% {
+          transform: scaleY(0);
+          transform-origin: top;
+        }
+        50% {
+          transform: scaleY(1);
+          transform-origin: top;
+        }
+        51% {
+          transform: scaleY(1);
+          transform-origin: bottom;
+        }
+        100% {
+          transform: scaleY(0);
+          transform-origin: bottom;
+        }
+      }
+
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(24px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* ══════════════════════════════════════
+   TIMELINE SECTION
+══════════════════════════════════════ */
+      #timeline {
+        position: relative;
+        padding: 120px 0;
+        background: var(--stone);
+      }
+      #timeline::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: linear-gradient(
+          to right,
+          transparent,
+          var(--gold-dim),
+          transparent
+        );
+      }
+
+      .section-header {
+        text-align: center;
+        margin-bottom: 80px;
+        padding: 0 48px;
+      }
+      .section-eyebrow {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        letter-spacing: 0.5em;
+        color: var(--gold);
+        text-transform: uppercase;
+        margin-bottom: 16px;
+      }
+      .section-title {
+        font-family: "Cinzel", serif;
+        font-size: clamp(28px, 4vw, 52px);
+        font-weight: 600;
+        color: var(--parchment);
+        line-height: 1.1;
+      }
+      .section-title em {
+        font-style: italic;
+        color: var(--gold);
+        font-weight: 400;
+      }
+
+      /* Horizontal scrolling timeline */
+      .timeline-track {
+        display: flex;
+        gap: 0;
+        overflow-x: auto;
+        padding: 0 48px 40px;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      .timeline-track::-webkit-scrollbar {
+        display: none;
+      }
+
+      .timeline-era {
+        min-width: 320px;
+        scroll-snap-align: start;
+        position: relative;
+        padding: 0 40px 0 0;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+      .timeline-era:hover .era-card {
+        border-color: var(--gold);
+      }
+      .timeline-era:hover .era-year {
+        color: var(--gold-light);
+      }
+
+      .era-line {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+      .era-dot {
+        width: 12px;
+        height: 12px;
+        border: 2px solid var(--gold);
+        border-radius: 50%;
+        background: var(--stone);
+        flex-shrink: 0;
+        transition: all 0.3s;
+      }
+      .timeline-era:hover .era-dot {
+        background: var(--gold);
+      }
+      .era-connector {
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(to right, var(--gold-dim), transparent);
+      }
+
+      .era-year {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        color: var(--gold-dim);
+        letter-spacing: 0.2em;
+        margin-bottom: 8px;
+        transition: color 0.3s;
+      }
+      .era-card {
+        background: rgba(61, 52, 40, 0.4);
+        border: 1px solid var(--stone-light);
+        padding: 24px;
+        transition: border-color 0.3s;
+      }
+      .era-name {
+        font-family: "Cinzel", serif;
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--parchment);
+        margin-bottom: 10px;
+      }
+      .era-desc {
+        font-size: 14px;
+        color: var(--sand-dark);
+        line-height: 1.7;
+        font-style: italic;
+      }
+      .era-tag {
+        display: inline-block;
+        margin-top: 16px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 9px;
+        letter-spacing: 0.3em;
+        color: var(--rust);
+        border: 1px solid var(--rust);
+        padding: 3px 8px;
+        text-transform: uppercase;
+      }
+
+      /* ══════════════════════════════════════
+   MAP SECTION
+══════════════════════════════════════ */
+      #map-section {
+        position: relative;
+        min-height: 100vh;
+        background: var(--ink);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 100px 48px;
+      }
+      #map-section::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: linear-gradient(
+          to right,
+          transparent,
+          var(--gold-dim),
+          transparent
+        );
+      }
+
+      .map-container {
+        position: relative;
+        width: 100%;
+        max-width: 1040px;
+        margin-top: 60px;
+      }
+      .map-wrapper {
+        position: relative;
+        background: #0a0a0c;
+        border: 1px solid #1a1a20;
+        padding: 32px;
+      }
+      .map-inner {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 480 / 250;
+        background: #0a0908;
+        overflow: hidden;
+      }
+
+      #kz-map {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #kz-map .map-city {
+        cursor: pointer;
+      }
+      #kz-map .map-city circle {
+        transition: fill 0.2s, r 0.2s;
+      }
+      #kz-map .map-city:hover circle {
+        fill: var(--gold-light);
+      }
+      #kz-map .map-city text {
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+        font-size: 9px;
+        fill: var(--sand-dark);
+        pointer-events: none;
+      }
+
+      /* Map controls */
+      .map-legend {
+        display: flex;
+        gap: 24px;
+        margin-top: 20px;
+        flex-wrap: wrap;
+      }
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        color: var(--sand-dark);
+        letter-spacing: 0.2em;
+      }
+      .legend-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--gold);
+      }
+
+      /* ══════════════════════════════════════
+   CITY DETAIL PANEL
+══════════════════════════════════════ */
+      #city-panel {
+        position: fixed;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: 420px;
+        background: var(--stone);
+        border-left: 1px solid var(--gold-dim);
+        /* Выше nav (1000), чтобы «ВОЙТИ» не перекрывала «Закрыть» */
+        z-index: 1200;
+        transform: translateX(100%);
+        transition: transform 0.5s cubic-bezier(0.77, 0, 0.175, 1);
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+      }
+      #city-panel.open {
+        transform: translateX(0);
+      }
+      .panel-header {
+        padding: 32px 32px 0;
+        border-bottom: 1px solid var(--stone-light);
+        padding-bottom: 24px;
+      }
+      .panel-close {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+      }
+      .close-btn {
+        background: none;
+        border: 1px solid var(--stone-light);
+        color: var(--sand-dark);
+        padding: 6px 12px;
+        cursor: pointer;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        transition: all 0.3s;
+      }
+      .close-btn:hover {
+        border-color: var(--gold);
+        color: var(--gold);
+      }
+      .panel-city-name {
+        font-family: "Cinzel", serif;
+        font-size: 28px;
+        font-weight: 900;
+        color: var(--parchment);
+        margin-bottom: 6px;
+      }
+      .panel-city-sub {
+        font-size: 14px;
+        font-style: italic;
+        color: var(--gold-dim);
+      }
+
+      /* Timeline slider */
+      .time-slider-section {
+        padding: 24px 32px;
+        border-bottom: 1px solid var(--stone-light);
+      }
+      .slider-label {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        letter-spacing: 0.3em;
+        color: var(--gold);
+        margin-bottom: 12px;
+        display: flex;
+        justify-content: space-between;
+      }
+      .time-slider {
+        width: 100%;
+        -webkit-appearance: none;
+        height: 2px;
+        background: var(--stone-light);
+        outline: none;
+        cursor: pointer;
+      }
+      .time-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--gold);
+        cursor: pointer;
+        border: 2px solid var(--stone);
+      }
+      .time-slider::-webkit-slider-runnable-track {
+        background: linear-gradient(
+          to right,
+          var(--gold) 0%,
+          var(--gold) var(--pct, 50%),
+          var(--stone-light) var(--pct, 50%)
+        );
+      }
+      .time-display {
+        font-family: "Cinzel", serif;
+        font-size: 32px;
+        font-weight: 900;
+        color: var(--gold);
+        text-align: center;
+        margin-top: 12px;
+      }
+
+      /* Historical content */
+      .panel-content {
+        padding: 24px 32px;
+        flex: 1;
+      }
+      .content-period {
+        display: none;
+      }
+      .content-period.active {
+        display: block;
+      }
+      .period-image {
+        width: 100%;
+        aspect-ratio: 16/9;
+        background: var(--stone-mid);
+        position: relative;
+        overflow: hidden;
+        margin-bottom: 16px;
+      }
+      .period-image canvas {
+        width: 100%;
+        height: 100%;
+      }
+      .period-title {
+        font-family: "Cinzel", serif;
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--parchment);
+        margin-bottom: 8px;
+      }
+      .period-text {
+        font-size: 15px;
+        line-height: 1.8;
+        color: var(--sand-dark);
+        font-style: italic;
+      }
+      .period-facts {
+        margin-top: 20px;
+        display: grid;
+        gap: 12px;
+      }
+      .fact-item {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        padding: 12px;
+        background: rgba(26, 21, 16, 0.5);
+        border-left: 2px solid var(--gold-dim);
+      }
+      .fact-icon {
+        color: var(--gold);
+        font-size: 14px;
+        flex-shrink: 0;
+      }
+      .fact-text {
+        font-size: 13px;
+        color: var(--sand);
+        line-height: 1.6;
+      }
+
+      /* Audio player */
+      .audio-section {
+        padding: 20px 32px;
+        border-top: 1px solid var(--stone-light);
+        background: rgba(26, 21, 16, 0.4);
+      }
+      .audio-label {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 9px;
+        letter-spacing: 0.4em;
+        color: var(--gold-dim);
+        margin-bottom: 12px;
+      }
+      .audio-controls {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .play-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: var(--gold);
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s;
+        font-size: 14px;
+        color: var(--ink);
+      }
+      .play-btn:hover {
+        background: var(--gold-light);
+        transform: scale(1.1);
+      }
+      .audio-progress {
+        flex: 1;
+        height: 2px;
+        background: var(--stone-light);
+        position: relative;
+      }
+      .audio-bar {
+        width: 30%;
+        height: 100%;
+        background: var(--gold);
+        transition: width 0.1s;
+      }
+      .audio-time {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        color: var(--gold-dim);
+      }
+
+      /* ══════════════════════════════════════
+   TRIBES SECTION
+══════════════════════════════════════ */
+      #tribes {
+        padding: 120px 48px;
+        background: var(--stone-mid);
+        position: relative;
+      }
+      #tribes::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: linear-gradient(
+          to right,
+          transparent,
+          var(--gold-dim),
+          transparent
+        );
+      }
+
+      .tribes-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 1px;
+        background: var(--stone-light);
+        margin-top: 60px;
+        border: 1px solid var(--stone-light);
+      }
+      .tribe-card {
+        background: var(--stone);
+        padding: 40px 32px;
+        cursor: pointer;
+        transition: all 0.4s;
+        position: relative;
+        overflow: hidden;
+      }
+      .tribe-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 3px;
+        height: 0;
+        background: var(--gold);
+        transition: height 0.4s;
+      }
+      .tribe-card:hover::before {
+        height: 100%;
+      }
+      .tribe-card:hover {
+        background: var(--stone-mid);
+      }
+      .tribe-number {
+        font-family: "Cinzel", serif;
+        font-size: 48px;
+        font-weight: 900;
+        color: var(--stone-light);
+        line-height: 1;
+        margin-bottom: 16px;
+        transition: color 0.3s;
+      }
+      .tribe-card:hover .tribe-number {
+        color: var(--gold-dim);
+      }
+      .tribe-name {
+        font-family: "Cinzel", serif;
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--parchment);
+        margin-bottom: 8px;
+      }
+      .tribe-kaz {
+        font-size: 14px;
+        color: var(--gold);
+        font-style: italic;
+        margin-bottom: 16px;
+      }
+      .tribe-desc {
+        font-size: 14px;
+        color: var(--sand-dark);
+        line-height: 1.7;
+      }
+      .tribe-region {
+        margin-top: 20px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 9px;
+        letter-spacing: 0.4em;
+        color: var(--gold-dim);
+        text-transform: uppercase;
+      }
+
+      /* ══════════════════════════════════════
+   ABOUT SECTION
+══════════════════════════════════════ */
+      #about {
+        padding: 120px 48px;
+        background: var(--ink);
+        position: relative;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 80px;
+        align-items: center;
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+      #about::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 48px;
+        right: 48px;
+        height: 1px;
+        background: linear-gradient(
+          to right,
+          transparent,
+          var(--gold-dim),
+          transparent
+        );
+      }
+      .about-visual {
+        position: relative;
+        aspect-ratio: 3/4;
+      }
+      .about-frame {
+        position: absolute;
+        inset: 0;
+        border: 1px solid var(--gold-dim);
+      }
+      .about-frame::before {
+        content: "";
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        right: -12px;
+        bottom: -12px;
+        border: 1px solid var(--stone-light);
+        z-index: -1;
+      }
+      .about-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .about-text .section-eyebrow {
+        text-align: left;
+      }
+      .about-text .section-title {
+        text-align: left;
+      }
+      .about-body {
+        margin-top: 24px;
+        font-size: 17px;
+        line-height: 1.9;
+        color: var(--sand-dark);
+      }
+      .about-body p + p {
+        margin-top: 16px;
+      }
+      .about-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+        margin-top: 40px;
+        padding-top: 40px;
+        border-top: 1px solid var(--stone-light);
+      }
+      .stat-item {
+      }
+      .stat-num {
+        font-family: "Cinzel", serif;
+        font-size: 32px;
+        font-weight: 900;
+        color: var(--gold);
+        line-height: 1;
+      }
+      .stat-label {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 9px;
+        letter-spacing: 0.3em;
+        color: var(--sand-dark);
+        margin-top: 4px;
+      }
+
+      /* ══════════════════════════════════════
+   REGISTER MODAL
+══════════════════════════════════════ */
+      #modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(10, 8, 6, 0.9);
+        z-index: 2000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.4s;
+        backdrop-filter: blur(4px);
+      }
+      #modal-overlay.open {
+        opacity: 1;
+        visibility: visible;
+      }
+      .modal-box {
+        background: var(--stone);
+        border: 1px solid var(--gold-dim);
+        padding: 48px;
+        width: 100%;
+        max-width: 460px;
+        position: relative;
+        transform: translateY(20px);
+        transition: transform 0.4s;
+      }
+      #modal-overlay.open .modal-box {
+        transform: translateY(0);
+      }
+      .modal-box::before {
+        content: "";
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        right: -8px;
+        bottom: -8px;
+        border: 1px solid var(--stone-light);
+        z-index: -1;
+      }
+      .modal-title {
+        font-family: "Cinzel", serif;
+        font-size: 24px;
+        font-weight: 600;
+        color: var(--parchment);
+        margin-bottom: 8px;
+      }
+      .modal-sub {
+        font-size: 14px;
+        font-style: italic;
+        color: var(--gold-dim);
+        margin-bottom: 32px;
+      }
+      .form-group {
+        margin-bottom: 20px;
+      }
+      .form-label {
+        display: block;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 9px;
+        letter-spacing: 0.4em;
+        color: var(--gold-dim);
+        text-transform: uppercase;
+        margin-bottom: 8px;
+      }
+      .form-input {
+        width: 100%;
+        background: rgba(26, 21, 16, 0.6);
+        border: 1px solid var(--stone-light);
+        color: var(--sand);
+        padding: 12px 16px;
+        font-family: "Crimson Pro", serif;
+        font-size: 15px;
+        outline: none;
+        transition: border-color 0.3s;
+      }
+      .form-input:focus {
+        border-color: var(--gold);
+      }
+      .form-select {
+        width: 100%;
+        background: rgba(26, 21, 16, 0.6);
+        border: 1px solid var(--stone-light);
+        color: var(--sand);
+        padding: 12px 16px;
+        font-family: "Crimson Pro", serif;
+        font-size: 15px;
+        outline: none;
+        cursor: pointer;
+        transition: border-color 0.3s;
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%237A6230'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 16px center;
+      }
+      .form-select:focus {
+        border-color: var(--gold);
+      }
+      .modal-close {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        background: none;
+        border: none;
+        color: var(--stone-light);
+        font-size: 20px;
+        cursor: pointer;
+        transition: color 0.3s;
+        line-height: 1;
+      }
+      .modal-close:hover {
+        color: var(--gold);
+      }
+      .ornament-divider {
+        text-align: center;
+        color: var(--gold-dim);
+        font-size: 16px;
+        margin: 24px 0;
+        letter-spacing: 0.5em;
+      }
+
+      /* ══════════════════════════════════════
+   ZHUZ (TRIBAL) MODAL
+══════════════════════════════════════ */
+      #zhuz-modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(10, 8, 6, 0.92);
+        z-index: 2100;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        opacity: 0;
+        visibility: hidden;
+        transition:
+          opacity 0.35s,
+          visibility 0.35s;
+        backdrop-filter: blur(6px);
+      }
+      #zhuz-modal-overlay.open {
+        opacity: 1;
+        visibility: visible;
+      }
+      .zhuz-modal-box {
+        background: var(--stone);
+        border: 1px solid var(--gold-dim);
+        width: 100%;
+        max-width: 720px;
+        max-height: min(88vh, 900px);
+        position: relative;
+        transform: translateY(16px);
+        transition: transform 0.35s;
+        display: flex;
+        flex-direction: column;
+      }
+      #zhuz-modal-overlay.open .zhuz-modal-box {
+        transform: translateY(0);
+      }
+      .zhuz-modal-box::before {
+        content: "";
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        right: -8px;
+        bottom: -8px;
+        border: 1px solid var(--stone-light);
+        z-index: -1;
+        pointer-events: none;
+      }
+      .zhuz-modal-scroll {
+        overflow-y: auto;
+        padding: 40px 44px 48px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .zhuz-modal-kaz {
+        font-size: 15px;
+        color: var(--gold);
+        font-style: italic;
+        margin-top: -4px;
+        margin-bottom: 20px;
+      }
+      .zhuz-rank-banner {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 9px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--gold-dim);
+        border-left: 2px solid var(--gold);
+        padding: 10px 14px;
+        margin-bottom: 24px;
+        background: rgba(26, 21, 16, 0.45);
+        line-height: 1.6;
+      }
+      .zhuz-triple {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 28px;
+        text-align: center;
+      }
+      .zhuz-triple-item {
+        border: 1px solid var(--stone-light);
+        padding: 14px 10px;
+        transition:
+          border-color 0.3s,
+          background 0.3s;
+      }
+      .zhuz-triple-item strong {
+        display: block;
+        font-family: "Cinzel", serif;
+        font-size: 13px;
+        color: var(--parchment);
+        margin-bottom: 6px;
+      }
+      .zhuz-triple-item span {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 8px;
+        letter-spacing: 0.18em;
+        color: var(--sand-dark);
+        text-transform: uppercase;
+      }
+      .zhuz-triple-item.is-current {
+        border-color: var(--gold);
+        background: rgba(122, 98, 48, 0.12);
+      }
+      .zhuz-tree-connector {
+        text-align: center;
+        font-size: 11px;
+        color: var(--gold-dim);
+        letter-spacing: 0.4em;
+        margin: -12px 0 20px;
+      }
+      .zhuz-body-text {
+        font-size: 15px;
+        line-height: 1.65;
+        color: var(--sand);
+        margin-bottom: 24px;
+      }
+      .zhuz-split-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1px;
+        background: var(--stone-light);
+        border: 1px solid var(--stone-light);
+        margin-bottom: 20px;
+      }
+      @media (max-width: 600px) {
+        .zhuz-split-grid {
+          grid-template-columns: 1fr;
+        }
+        .zhuz-triple {
+          grid-template-columns: 1fr;
+        }
+      }
+      .zhuz-split-col {
+        background: var(--stone);
+        padding: 20px 20px 22px;
+      }
+      .zhuz-split-label {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 9px;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: var(--gold);
+        margin-bottom: 10px;
+      }
+      .zhuz-split-hint {
+        font-size: 13px;
+        color: var(--sand-dark);
+        font-style: italic;
+        margin-bottom: 14px;
+        line-height: 1.5;
+      }
+      .zhuz-tribe-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+      .zhuz-tribe-list li {
+        font-size: 14px;
+        color: var(--parchment);
+        padding: 8px 0;
+        border-bottom: 1px solid rgba(74, 64, 52, 0.5);
+        line-height: 1.45;
+      }
+      .zhuz-tribe-list li:last-child {
+        border-bottom: none;
+      }
+      .zhuz-tribe-list em {
+        display: block;
+        font-size: 12px;
+        color: var(--sand-dark);
+        font-style: italic;
+        margin-top: 4px;
+      }
+      .zhuz-footnote {
+        font-size: 12px;
+        color: var(--stone-light);
+        line-height: 1.55;
+        font-style: italic;
+      }
+
+      /* ══════════════════════════════════════
+   FOOTER
+══════════════════════════════════════ */
+      footer {
+        background: var(--ink);
+        border-top: 1px solid var(--stone-light);
+        padding: 48px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .footer-logo {
+        font-family: "Cinzel", serif;
+        font-size: 18px;
+        font-weight: 900;
+        color: var(--gold);
+      }
+      .footer-text {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        color: var(--stone-light);
+        letter-spacing: 0.2em;
+      }
+      .footer-links {
+        display: flex;
+        gap: 24px;
+      }
+      .footer-links a {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        color: var(--stone-light);
+        text-decoration: none;
+        letter-spacing: 0.2em;
+        transition: color 0.3s;
+      }
+      .footer-links a:hover {
+        color: var(--gold);
+      }
+
+      /* ══════════════════════════════════════
+   REVEAL ANIMATIONS
+══════════════════════════════════════ */
+      .reveal {
+        opacity: 0;
+        transform: translateY(32px);
+        transition:
+          opacity 0.8s ease,
+          transform 0.8s ease;
+      }
+      .reveal.visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      .reveal-delay-1 {
+        transition-delay: 0.1s;
+      }
+      .reveal-delay-2 {
+        transition-delay: 0.2s;
+      }
+      .reveal-delay-3 {
+        transition-delay: 0.3s;
+      }
+
+      /* Responsive */
+      @media (max-width: 768px) {
+        nav {
+          padding: 16px 24px;
+        }
+        .nav-links {
+          display: none;
+        }
+        #about {
+          grid-template-columns: 1fr;
+          padding: 80px 24px;
+        }
+        #tribes {
+          padding: 80px 24px;
+        }
+        #city-panel {
+          width: 100%;
+        }
+        footer {
+          flex-direction: column;
+          gap: 24px;
+          text-align: center;
+        }
+        .about-stats {
+          grid-template-columns: repeat(3, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- LOADER -->
+    <div id="loader">
+      <div class="loader-ornament"></div>
+      <div class="loader-text">ТАРИХ · ИСТОРИЯ · HISTORY</div>
+    </div>
+
+    <!-- NAVIGATION -->
+    <nav>
+      <a href="#" class="nav-logo"> ТАРИХ <span>ИСТОРИЯ КАЗАХСТАНА</span> </a>
+      <div class="nav-links">
+        <a href="#timeline">Эпохи</a>
+        <a href="#map-section">Карта</a>
+        <a href="#tribes">Племена</a>
+        <a href="#about">О проекте</a>
+        <a
+          href="#"
+          class="nav-register"
+          onclick="
+            openModal();
+            return false;
+          "
+          >Войти</a
+        >
+      </div>
+    </nav>
+
+    <!-- ══ HERO ══ -->
+    <section id="hero">
+      <div class="hero-bg"></div>
+      <div class="stars" id="stars"></div>
+      <canvas id="globe-canvas"></canvas>
+      <div class="hero-content">
+        <div class="hero-eyebrow">Путешествие сквозь время</div>
+        <h1 class="hero-title">
+          ТАРИХ
+          <em>История</em>
+        </h1>
+        <p class="hero-sub">
+          Тысячелетия Великой Степи — от саков до наших дней
+        </p>
+        <div class="hero-cta">
+          <a href="#map-section" class="btn-primary">Исследовать карту</a>
+          <a href="#timeline" class="btn-ghost">Хронология</a>
+        </div>
+      </div>
+      <div class="scroll-hint">
+        <span>ПРОКРУТИТЬ</span>
+        <div class="scroll-line"></div>
+      </div>
+    </section>
+
+    <!-- ══ TIMELINE ══ -->
+    <section id="timeline">
+      <div class="section-header reveal">
+        <div class="section-eyebrow">Хронология</div>
+        <h2 class="section-title">Великие <em>эпохи</em> степи</h2>
+      </div>
+      <div class="timeline-track">
+        <div class="timeline-era reveal" onclick="openCityPanel('almaty', 0)">
+          <div class="era-line">
+            <div class="era-dot"></div>
+            <div class="era-connector"></div>
+          </div>
+          <div class="era-year">VIII–III вв. до н.э.</div>
+          <div class="era-card">
+            <div class="era-name">Саки и ранние кочевники</div>
+            <div class="era-desc">
+              Первые государственные объединения на территории Казахстана.
+              Скифский мир степей.
+            </div>
+            <div class="era-tag">Ранний железный век</div>
+          </div>
+        </div>
+        <div
+          class="timeline-era reveal reveal-delay-1"
+          onclick="openCityPanel('turkestan', 1)"
+        >
+          <div class="era-line">
+            <div class="era-dot"></div>
+            <div class="era-connector"></div>
+          </div>
+          <div class="era-year">III в. до н.э. — IV в. н.э.</div>
+          <div class="era-card">
+            <div class="era-name">Гунны и Великое переселение</div>
+            <div class="era-desc">
+              Могущественная империя гуннов потрясла Евразию, изменив ход
+              мировой истории.
+            </div>
+            <div class="era-tag">Кочевые империи</div>
+          </div>
+        </div>
+        <div
+          class="timeline-era reveal reveal-delay-2"
+          onclick="openCityPanel('turkestan', 2)"
+        >
+          <div class="era-line">
+            <div class="era-dot"></div>
+            <div class="era-connector"></div>
+          </div>
+          <div class="era-year">VI–X вв.</div>
+          <div class="era-card">
+            <div class="era-name">Тюркский каганат</div>
+            <div class="era-desc">
+              Первый тюркский каганат — степная империя от Тихого океана до
+              Чёрного моря.
+            </div>
+            <div class="era-tag">Тюркское возрождение</div>
+          </div>
+        </div>
+        <div class="timeline-era reveal reveal-delay-3">
+          <div class="era-line">
+            <div class="era-dot"></div>
+            <div class="era-connector"></div>
+          </div>
+          <div class="era-year">X–XII вв.</div>
+          <div class="era-card">
+            <div class="era-name">Великий Шёлковый путь</div>
+            <div class="era-desc">
+              Города Отрар, Тараз и Туркестан — центры торговли, науки и
+              культуры Средней Азии.
+            </div>
+            <div class="era-tag">Золотой век городов</div>
+          </div>
+        </div>
+        <div class="timeline-era reveal">
+          <div class="era-line">
+            <div class="era-dot"></div>
+            <div class="era-connector"></div>
+          </div>
+          <div class="era-year">XIII–XIV вв.</div>
+          <div class="era-card">
+            <div class="era-name">Монгольская империя</div>
+            <div class="era-desc">
+              Чингисхан и его наследники объединили степь под властью величайшей
+              сухопутной империи.
+            </div>
+            <div class="era-tag">Золотая Орда</div>
+          </div>
+        </div>
+        <div class="timeline-era reveal reveal-delay-1">
+          <div class="era-line">
+            <div class="era-dot"></div>
+            <div class="era-connector"></div>
+          </div>
+          <div class="era-year">XV–XVIII вв.</div>
+          <div class="era-card">
+            <div class="era-name">Казахское ханство</div>
+            <div class="era-desc">
+              Жанибек и Керей основали Казахское ханство — начало казахской
+              государственности.
+            </div>
+            <div class="era-tag">Рождение нации</div>
+          </div>
+        </div>
+        <div class="timeline-era reveal reveal-delay-2">
+          <div class="era-line">
+            <div class="era-dot"></div>
+            <div class="era-connector"></div>
+          </div>
+          <div class="era-year">1991</div>
+          <div class="era-card">
+            <div class="era-name">Независимый Казахстан</div>
+            <div class="era-desc">
+              16 декабря 1991 года — провозглашение независимости. Начало нового
+              пути великой страны.
+            </div>
+            <div class="era-tag">Новейшая история</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ MAP ══ -->
+    <section id="map-section">
+      <div class="section-header reveal">
+        <div class="section-eyebrow">Интерактивная карта</div>
+        <h2 class="section-title">Выберите <em>город</em></h2>
+      </div>
+
+      <div class="map-container reveal">
+        <div class="map-wrapper">
+          <div class="map-inner">
+            <svg
+              id="kz-map"
+              viewBox="0 0 480 250"
+              xmlns="http://www.w3.org/2000/svg"
+              role="img"
+              aria-label="Упрощённая схема Казахстана с городами"
+            >
+              <rect width="480" height="250" fill="#0a0908" />
+              <!-- «Страна»: простой скруглённый прямоугольник -->
+              <rect
+                x="28"
+                y="22"
+                width="424"
+                height="206"
+                rx="20"
+                ry="20"
+                fill="#1f1b16"
+                stroke="#5c5040"
+                stroke-width="1.25"
+              />
+              <!-- условные зоны — линии -->
+              <line
+                x1="158"
+                y1="32"
+                x2="158"
+                y2="218"
+                stroke="#3d3428"
+                stroke-width="1"
+                stroke-dasharray="5 7"
+              />
+              <line
+                x1="318"
+                y1="32"
+                x2="318"
+                y2="218"
+                stroke="#3d3428"
+                stroke-width="1"
+                stroke-dasharray="5 7"
+              />
+              <line
+                x1="38"
+                y1="118"
+                x2="442"
+                y2="118"
+                stroke="#3d3428"
+                stroke-width="1"
+                stroke-dasharray="5 7"
+              />
+              <!-- Шёлковый путь — ломаная -->
+              <polyline
+                points="52,198 120,185 200,175 268,168 340,162 400,155"
+                fill="none"
+                stroke="rgba(201,168,76,0.25)"
+                stroke-width="1.5"
+                stroke-dasharray="4 5"
+                stroke-linecap="round"
+              />
+
+              <g
+                class="map-city"
+                onclick="openCityPanel('aktobe', 0)"
+              >
+                <circle cx="132" cy="88" r="7" fill="#c9a84c" />
+                <text x="132" y="104" text-anchor="middle">Актобе</text>
+              </g>
+              <g
+                class="map-city"
+                onclick="openCityPanel('nur-sultan', 1)"
+              >
+                <circle cx="300" cy="72" r="7" fill="#c9a84c" />
+                <text x="300" y="88" text-anchor="middle">Астана</text>
+              </g>
+              <g
+                class="map-city"
+                onclick="openCityPanel('semey', 0)"
+              >
+                <circle cx="400" cy="84" r="7" fill="#c9a84c" />
+                <text x="400" y="100" text-anchor="middle">Семей</text>
+              </g>
+              <g
+                class="map-city"
+                onclick="openCityPanel('turkestan', 2)"
+              >
+                <circle cx="258" cy="198" r="6" fill="#9a8040" />
+                <text x="258" y="212" text-anchor="middle">Туркестан</text>
+              </g>
+              <g
+                class="map-city"
+                onclick="openCityPanel('taraz', 0)"
+              >
+                <circle cx="292" cy="202" r="6" fill="#9a8040" />
+                <text x="292" y="216" text-anchor="middle">Тараз</text>
+              </g>
+              <g
+                class="map-city"
+                onclick="openCityPanel('shymkent', 0)"
+              >
+                <circle cx="276" cy="218" r="6" fill="#9a8040" />
+                <text x="276" y="232" text-anchor="middle">Шымкент</text>
+              </g>
+              <g
+                class="map-city"
+                onclick="openCityPanel('almaty', 0)"
+              >
+                <circle cx="358" cy="208" r="8" fill="#c9a84c" />
+                <text x="358" y="226" text-anchor="middle">Алматы</text>
+              </g>
+            </svg>
+          </div>
+          <div class="map-legend">
+            <div class="legend-item">
+              <div class="legend-dot"></div>
+              Точка — город (нажмите)
+            </div>
+            <div class="legend-item">Схема, не в масштабе</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ CITY PANEL ══ -->
+    <div id="city-panel">
+      <div class="panel-header">
+        <div class="panel-close">
+          <div
+            style="
+              font-family: &quot;JetBrains Mono&quot;, monospace;
+              font-size: 9px;
+              letter-spacing: 0.4em;
+              color: var(--gold-dim);
+            "
+          >
+            ИСТОРИЧЕСКИЙ ПОРТАЛ
+          </div>
+          <button class="close-btn" onclick="closeCityPanel()">
+            ✕ ЗАКРЫТЬ
+          </button>
+        </div>
+        <div class="panel-city-name" id="panel-city-name">Алматы</div>
+        <div class="panel-city-sub" id="panel-city-sub">
+          Южная столица Казахстана
+        </div>
+      </div>
+
+      <div class="time-slider-section">
+        <div class="slider-label">
+          <span>МАШИНА ВРЕМЕНИ</span>
+          <span id="era-label">Саки · VIII в. до н.э.</span>
+        </div>
+        <input
+          type="range"
+          class="time-slider"
+          id="time-slider"
+          min="0"
+          max="3"
+          value="0"
+          oninput="changeTime(this.value)"
+        />
+        <div class="time-display" id="time-display">800 до н.э.</div>
+      </div>
+
+      <div class="panel-content">
+        <div class="content-period active" id="period-0">
+          <div class="period-image">
+            <canvas id="canvas-0" width="356" height="200"></canvas>
+          </div>
+          <div class="period-title">Эпоха саков и ранних кочевников</div>
+          <div class="period-text">
+            Степные воины и искусные мастера золота — саки создали уникальную
+            кочевую цивилизацию на берегах рек Или и Сырдарьи.
+          </div>
+          <div class="period-facts">
+            <div class="fact-item">
+              <div class="fact-icon">◆</div>
+              <div class="fact-text">
+                Знаменитый «Золотой человек» найден в кургане Иссык близ Алматы
+              </div>
+            </div>
+            <div class="fact-item">
+              <div class="fact-icon">◆</div>
+              <div class="fact-text">
+                Скифо-сакский звериный стиль в искусстве — вершина ювелирного
+                мастерства
+              </div>
+            </div>
+            <div class="fact-item">
+              <div class="fact-icon">◆</div>
+              <div class="fact-text">
+                Развитое коневодство и конная культура — основа военной мощи
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="content-period" id="period-1">
+          <div class="period-image">
+            <canvas id="canvas-1" width="356" height="200"></canvas>
+          </div>
+          <div class="period-title">Эпоха Тюркского каганата</div>
+          <div class="period-text">
+            Великая тюркская держава простиралась от Жёлтого моря до Чёрного.
+            Центром культуры стали города на Шёлковом пути.
+          </div>
+          <div class="period-facts">
+            <div class="fact-item">
+              <div class="fact-icon">◆</div>
+              <div class="fact-text">
+                Первый тюркский алфавит — руническая письменность
+                орхоно-енисейских памятников
+              </div>
+            </div>
+            <div class="fact-item">
+              <div class="fact-icon">◆</div>
+              <div class="fact-text">
+                Тараз — крупнейший торговый центр Средней Азии VI–VIII веков
+              </div>
+            </div>
+            <div class="fact-item">
+              <div class="fact-icon">◆</div>
+              <div class="fact-text">
+                Аль-Фараби — великий учёный, «Второй Аристотель», родом из
+                Отрара
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="content-period" id="period-2">
+          <div class="period-image">
+            <canvas id="canvas-2" width="356" height="200"></canvas>
+          </div>
+          <div class="period-title">Казахское ханство</div>
+          <div class="period-text">
+            В 1465 году Жанибек и Керей-хан основали Казахское ханство —
+            государство, заложившее основы казахской нации и культуры.
+          </div>
+          <div class="period-facts">
+            <div class="fact-item">
+              <div class="fact-icon">◆</div>
+              <div class="fact-text">
+                Три жуза — Старший, Средний и Младший — система родоплеменного
+                устройства
+              </div>
+            </div>
+            <div class="fact-item">
+              <div class="fact-icon">◆</div>
+              <div class="fact-text">
+                Казахская степная демократия — курултай как собрание народных
+                представителей
+              </div>
+            </div>
+            <div class="fact-item">
+              <div class="fact-icon">◆</div>
+              <div class="fact-text">
+                Ходжа Ахмед Ясави — духовный патрон казахского народа, похоронен
+                в Туркестане
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="content-period" id="period-3">
+          <div class="period-image">
+            <canvas id="canvas-3" width="356" height="200"></canvas>
+          </div>
+          <div class="period-title">Независимый Казахстан</div>
+          <div class="period-text">
+            С 1991 года Казахстан строит современное государство, сохраняя
+            богатые традиции предков и устремляясь в будущее.
+          </div>
+          <div class="period-facts">
+            <div class="fact-item">
+              <div class="fact-icon">◆</div>
+              <div class="fact-text">
+                Астана — новая столица, символ возрождения и модернизации страны
+              </div>
+            </div>
+            <div class="fact-item">
+              <div class="fact-icon">◆</div>
+              <div class="fact-text">
+                9-я страна мира по площади территории — 2,7 млн км²
+              </div>
+            </div>
+            <div class="fact-item">
+              <div class="fact-icon">◆</div>
+              <div class="fact-text">
+                Байконур — космодром, откуда Гагарин начал своё путешествие к
+                звёздам
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="audio-section">
+        <div class="audio-label">АУДИО ГИД</div>
+        <div class="audio-controls">
+          <button class="play-btn" id="play-btn" onclick="toggleAudio()">
+            ▶
+          </button>
+          <div class="audio-progress">
+            <div class="audio-bar" id="audio-bar"></div>
+          </div>
+          <div class="audio-time" id="audio-time">0:00</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ TRIBES ══ -->
+    <section id="tribes">
+      <div class="section-header reveal">
+        <div class="section-eyebrow">Ру · Племена</div>
+        <h2 class="section-title">Три <em>жуза</em> — три корня</h2>
+      </div>
+      <div class="tribes-grid">
+        <div class="tribe-card reveal" onclick="openZhuzModal('uly')">
+          <div class="tribe-number">I</div>
+          <div class="tribe-name">Старший жуз</div>
+          <div class="tribe-kaz">Ұлы жүз</div>
+          <div class="tribe-desc">
+            Хранители южных земель и Шёлкового пути. Уйсуны, дулаты, канглы —
+            роды с тысячелетней историей, населявшие берега Сырдарьи.
+          </div>
+          <div class="tribe-region">ЮЖНЫЙ КАЗАХСТАН · ЖЕТ ЫСУ</div>
+        </div>
+        <div
+          class="tribe-card reveal reveal-delay-1"
+          onclick="openZhuzModal('orta')"
+        >
+          <div class="tribe-number">II</div>
+          <div class="tribe-name">Средний жуз</div>
+          <div class="tribe-kaz">Орта жүз</div>
+          <div class="tribe-desc">
+            Воины и дипломаты центральной степи. Аргыны, найманы, кипчаки —
+            роды, давшие народу великих биев и батыров.
+          </div>
+          <div class="tribe-region">ЦЕНТРАЛЬНЫЙ И СЕВЕРНЫЙ КАЗАХСТАН</div>
+        </div>
+        <div
+          class="tribe-card reveal reveal-delay-2"
+          onclick="openZhuzModal('kishi')"
+        >
+          <div class="tribe-number">III</div>
+          <div class="tribe-name">Младший жуз</div>
+          <div class="tribe-kaz">Кіші жүз</div>
+          <div class="tribe-desc">
+            Защитники западных рубежей. Алшыны, адаи, жаппасы — степные рыцари,
+            отстоявшие независимость народа в эпоху джунгарских войн.
+          </div>
+          <div class="tribe-region">ЗАПАДНЫЙ КАЗАХСТАН · ПРИАРАЛЬЕ</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ ABOUT ══ -->
+    <div style="background: var(--ink)">
+      <section id="about">
+        <div class="about-visual reveal">
+          <div class="about-frame">
+            <canvas id="about-canvas" class="about-canvas"></canvas>
+          </div>
+        </div>
+        <div class="about-text">
+          <div class="section-eyebrow reveal">О проекте ТАРИХ</div>
+          <h2 class="section-title reveal">
+            Живая <em>история</em><br />в ваших руках
+          </h2>
+          <div class="about-body reveal">
+            <p>
+              ТАРИХ — это цифровой портал в прошлое Казахстана. Мы объединяем
+              исторические данные, интерактивные карты и AI-технологии, чтобы
+              каждый мог прикоснуться к тысячелетиям Великой Степи.
+            </p>
+            <p>
+              Выбирайте любой город на карте, переключайте время — от эпохи
+              саков до наших дней — и слушайте живые рассказы об исторических
+              событиях, сгенерированные нашим AI-гидом.
+            </p>
+          </div>
+          <div class="about-stats reveal">
+            <div class="stat-item">
+              <div class="stat-num">3000+</div>
+              <div class="stat-label">ЛЕТ ИСТОРИИ</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-num">47</div>
+              <div class="stat-label">ГОРОДОВ</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-num">7</div>
+              <div class="stat-label">ЭПОХ</div>
+            </div>
+          </div>
+          <div style="margin-top: 32px" class="reveal">
+            <a
+              href="#"
+              class="btn-primary"
+              onclick="
+                openModal();
+                return false;
+              "
+              >Начать путешествие</a
+            >
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ══ FOOTER ══ -->
+    <footer>
+      <div class="footer-logo">ТАРИХ</div>
+      <div class="footer-text">© 2025 · ИСТОРИЯ КАЗАХСТАНА · TARIKH.KZ</div>
+      <div class="footer-links">
+        <a href="#timeline">Эпохи</a>
+        <a href="#map-section">Карта</a>
+        <a href="#tribes">Племена</a>
+        <a href="guide.html">Орна AI</a>
+        <a href="#about">О нас</a>
+      </div>
+    </footer>
+
+    <!-- ══ ZHUZ MODAL ══ -->
+    <div
+      id="zhuz-modal-overlay"
+      onclick="if (event.target === this) closeZhuzModal();"
+    >
+      <div class="zhuz-modal-box" onclick="event.stopPropagation()">
+        <button
+          type="button"
+          class="modal-close"
+          style="z-index: 2"
+          onclick="closeZhuzModal()"
+        >
+          ✕
+        </button>
+        <div class="zhuz-modal-scroll">
+          <div class="modal-title" id="zhuz-modal-title"></div>
+          <div class="zhuz-modal-kaz" id="zhuz-modal-kaz"></div>
+          <div id="zhuz-modal-content"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ REGISTER MODAL ══ -->
+    <div id="modal-overlay" onclick="if (event.target === this) closeModal();">
+      <div class="modal-box">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <div class="modal-title">Войти в портал</div>
+        <div class="modal-sub">
+          После входа вы попадёте к <strong>Орне</strong> — AI-гиду: фото,
+          места, личности
+        </div>
+        <div class="form-group">
+          <label class="form-label">Имя</label>
+          <input
+            id="reg-name"
+            class="form-input"
+            type="text"
+            placeholder="Ваше имя"
+            autocomplete="name"
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input
+            id="reg-email"
+            class="form-input"
+            type="email"
+            placeholder="email@example.com"
+            autocomplete="email"
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Пароль</label>
+          <input
+            id="reg-pass"
+            class="form-input"
+            type="password"
+            placeholder="Не менее 6 символов"
+            autocomplete="new-password"
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Регион интереса</label>
+          <select id="reg-region" class="form-select">
+            <option>Вся территория Казахстана</option>
+            <option>Южный Казахстан · Жетысу</option>
+            <option>Центральный Казахстан</option>
+            <option>Северный Казахстан</option>
+            <option>Западный Казахстан</option>
+            <option>Восточный Казахстан</option>
+          </select>
+        </div>
+        <div class="ornament-divider">· · ✦ · ·</div>
+        <button
+          class="btn-primary"
+          style="width: 100%; text-align: center"
+          onclick="register()"
+        >
+          Начать с Орной →
+        </button>
+      </div>
+    </div>
+
+    <!-- Ключи API: раскомментируйте и вставьте свои значения (не коммитьте секреты в публичный репозиторий). -->
+    <script>
+      window.TARIKH_ENV = {
+        // ── Вариант OpenAI (чат + фото у Орны): ──
+        // OPENAI_API_KEY: "sk-...",
+        // OPENAI_BASE_URL: "https://api.openai.com", // опционально; по умолчанию Alem URL из api.js
+        // OPENAI_MODEL: "gpt-4o-mini",
+        // OPENAI_VISION_MODEL: "gpt-4o", // для анализа снимков в guide.html
+        // ── Или Alem / другой OpenAI-совместимый endpoint: ──
+        // ALEM_LLM_URL: "https://api.alem.ai/v1",
+        // ALEM_LLM_KEY: "ваш_ключ",
+        // ALEM_MODEL: "AlemLLM",
+        // ALEM_VISION_MODEL: "имя_модели_с_vision",
+        // ── Supabase (регистрация и кеш городов) — по желанию: ──
+        // SUPABASE_URL: "https://ВАШ_ПРОЕКТ.supabase.co",
+        // SUPABASE_ANON: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+      };
+    </script>
+    <script src="api.js"></script>
+    <script>
+      const Auth = window.Auth;
+      /* ══════════════════════════════════════
+   STARS
+══════════════════════════════════════ */
+      const starsEl = document.getElementById("stars");
+      for (let i = 0; i < 200; i++) {
+        const s = document.createElement("div");
+        s.className = "star";
+        const size = Math.random() * 2.5 + 0.5;
+        s.style.cssText = `
+    width:${size}px;height:${size}px;
+    left:${Math.random() * 100}%;top:${Math.random() * 100}%;
+    --dur:${2 + Math.random() * 4}s;--delay:${-Math.random() * 4}s;
+  `;
+        starsEl.appendChild(s);
+      }
+
+      /* ══════════════════════════════════════
+   GLOBE CANVAS
+══════════════════════════════════════ */
+      const globeCanvas = document.getElementById("globe-canvas");
+      const gctx = globeCanvas.getContext("2d");
+      let globeAngle = 0;
+      let gW, gH;
+
+      function resizeGlobe() {
+        gW = globeCanvas.width = window.innerWidth;
+        gH = globeCanvas.height = window.innerHeight;
+      }
+      resizeGlobe();
+      window.addEventListener("resize", resizeGlobe);
+
+      function drawGlobe() {
+        gctx.clearRect(0, 0, gW, gH);
+        const cx = gW / 2,
+          cy = gH / 2;
+        const R = Math.min(gW, gH) * 0.28;
+        globeAngle += 0.002;
+
+        // Globe base glow
+        const grd = gctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+        grd.addColorStop(0, "rgba(44,74,110,0.25)");
+        grd.addColorStop(0.7, "rgba(44,74,110,0.1)");
+        grd.addColorStop(1, "rgba(44,74,110,0)");
+        gctx.beginPath();
+        gctx.arc(cx, cy, R * 1.2, 0, Math.PI * 2);
+        gctx.fillStyle = grd;
+        gctx.fill();
+
+        // Globe outline
+        gctx.beginPath();
+        gctx.arc(cx, cy, R, 0, Math.PI * 2);
+        gctx.strokeStyle = "rgba(201,168,76,0.15)";
+        gctx.lineWidth = 1;
+        gctx.stroke();
+
+        // Latitude lines
+        for (let lat = -75; lat <= 75; lat += 15) {
+          const latRad = (lat * Math.PI) / 180;
+          const ry = Math.cos(latRad) * R;
+          const y = cy + Math.sin(latRad) * R;
+          if (Math.abs(ry) > 2) {
+            gctx.beginPath();
+            gctx.ellipse(cx, y, ry, ry * 0.25, 0, 0, Math.PI * 2);
+            gctx.strokeStyle = "rgba(201,168,76,0.06)";
+            gctx.lineWidth = 0.5;
+            gctx.stroke();
+          }
+        }
+
+        // Longitude lines
+        for (let i = 0; i < 12; i++) {
+          const angle = (i / 12) * Math.PI * 2 + globeAngle;
+          gctx.beginPath();
+          gctx.ellipse(
+            cx,
+            cy,
+            Math.abs(Math.cos(angle)) * R,
+            R,
+            0,
+            0,
+            Math.PI * 2,
+          );
+          gctx.strokeStyle = "rgba(201,168,76,0.05)";
+          gctx.lineWidth = 0.5;
+          gctx.stroke();
+        }
+
+        // Kazakhstan highlight
+        const kzAngle = globeAngle % (Math.PI * 2);
+        const kzX = cx + Math.cos(kzAngle + 1.1) * R * 0.45;
+        const kzY = cy - R * 0.2;
+        gctx.beginPath();
+        gctx.ellipse(kzX, kzY, R * 0.22, R * 0.12, 0, 0, Math.PI * 2);
+        gctx.fillStyle = "rgba(201,168,76,0.12)";
+        gctx.fill();
+        gctx.strokeStyle = "rgba(201,168,76,0.3)";
+        gctx.lineWidth = 1;
+        gctx.stroke();
+
+        // Pulsing dot on KZ
+        const pulse = (Math.sin(Date.now() * 0.003) + 1) * 0.5;
+        gctx.beginPath();
+        gctx.arc(kzX, kzY, 4 + pulse * 3, 0, Math.PI * 2);
+        gctx.fillStyle = `rgba(201,168,76,${0.3 + pulse * 0.4})`;
+        gctx.fill();
+        gctx.beginPath();
+        gctx.arc(kzX, kzY, 3, 0, Math.PI * 2);
+        gctx.fillStyle = "#C9A84C";
+        gctx.fill();
+
+        // Orbit ring
+        gctx.beginPath();
+        gctx.ellipse(cx, cy, R * 1.15, R * 0.3, Math.PI * 0.1, 0, Math.PI * 2);
+        gctx.strokeStyle = "rgba(201,168,76,0.08)";
+        gctx.lineWidth = 1;
+        gctx.stroke();
+
+        // Satellite dot
+        const satAngle = globeAngle * 2;
+        const satX = cx + Math.cos(satAngle) * R * 1.15;
+        const satY = cy + Math.sin(satAngle) * R * 0.3;
+        gctx.beginPath();
+        gctx.arc(satX, satY, 2, 0, Math.PI * 2);
+        gctx.fillStyle = "rgba(201,168,76,0.6)";
+        gctx.fill();
+
+        requestAnimationFrame(drawGlobe);
+      }
+      drawGlobe();
+
+      /* ══════════════════════════════════════
+   HISTORICAL PERIOD CANVASES
+══════════════════════════════════════ */
+      function drawPeriodCanvas(canvasId, period) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width,
+          h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const colors = [
+          { sky: "#1a2a1a", ground: "#3d2e1a", accent: "#8B6914" },
+          { sky: "#1a1a2e", ground: "#2e1a0e", accent: "#C9A84C" },
+          { sky: "#0e1a2e", ground: "#1a2e1a", accent: "#4A7AAA" },
+          { sky: "#0a1520", ground: "#1a2530", accent: "#378ADD" },
+        ];
+        const c = colors[period];
+
+        // Sky
+        const skyGrd = ctx.createLinearGradient(0, 0, 0, h * 0.6);
+        skyGrd.addColorStop(0, c.sky);
+        skyGrd.addColorStop(1, c.ground);
+        ctx.fillStyle = skyGrd;
+        ctx.fillRect(0, 0, w, h);
+
+        // Stars
+        ctx.fillStyle = "rgba(255,255,255,0.7)";
+        for (let i = 0; i < 40; i++) {
+          ctx.beginPath();
+          ctx.arc(
+            Math.random() * w,
+            Math.random() * h * 0.5,
+            0.8,
+            0,
+            Math.PI * 2,
+          );
+          ctx.fill();
+        }
+
+        // Ground
+        ctx.fillStyle = c.ground;
+        ctx.fillRect(0, h * 0.55, w, h * 0.45);
+
+        // Horizon glow
+        const horizGrd = ctx.createLinearGradient(0, h * 0.45, 0, h * 0.65);
+        horizGrd.addColorStop(0, c.accent + "40");
+        horizGrd.addColorStop(1, "transparent");
+        ctx.fillStyle = horizGrd;
+        ctx.fillRect(0, h * 0.45, w, h * 0.3);
+
+        // Silhouettes based on period
+        ctx.fillStyle = "rgba(0,0,0,0.7)";
+        if (period === 0) {
+          // Kurgan mounds
+          for (let i = 0; i < 3; i++) {
+            ctx.beginPath();
+            ctx.ellipse(80 + i * 120, h * 0.55, 50 + i * 10, 20, 0, Math.PI, 0);
+            ctx.fill();
+          }
+          // Yurt
+          ctx.beginPath();
+          ctx.ellipse(w * 0.75, h * 0.55, 35, 18, 0, Math.PI, 0);
+          ctx.fill();
+          ctx.fillRect(w * 0.75 - 20, h * 0.55 - 18, 40, 18);
+        } else if (period === 1) {
+          // Minaret
+          ctx.fillRect(w * 0.3 - 8, h * 0.2, 16, h * 0.35);
+          ctx.beginPath();
+          ctx.moveTo(w * 0.3 - 10, h * 0.2);
+          ctx.lineTo(w * 0.3, h * 0.1);
+          ctx.lineTo(w * 0.3 + 10, h * 0.2);
+          ctx.fill();
+          // Dome
+          ctx.beginPath();
+          ctx.ellipse(w * 0.6, h * 0.45, 40, 25, 0, Math.PI, 0);
+          ctx.fill();
+          ctx.fillRect(w * 0.6 - 30, h * 0.45, 60, 10);
+        } else if (period === 2) {
+          // Yurts and flags
+          for (let i = 0; i < 4; i++) {
+            ctx.beginPath();
+            ctx.ellipse(60 + i * 80, h * 0.55, 28, 14, 0, Math.PI, 0);
+            ctx.fill();
+            ctx.fillRect(60 + i * 80 - 16, h * 0.55 - 14, 32, 14);
+          }
+        } else {
+          // Modern city skyline
+          const buildings = [30, 50, 40, 65, 45, 35, 55, 42];
+          buildings.forEach((bh, i) => {
+            ctx.fillRect(20 + i * 40, h * 0.55 - bh, 30, bh);
+            // Windows
+            ctx.fillStyle = `rgba(${c.accent
+              .replace("#", "")
+              .match(/.{2}/g)
+              .map((x) => parseInt(x, 16))
+              .join(",")},0.4)`;
+            for (let r = 0; r < Math.floor(bh / 12); r++) {
+              for (let col = 0; col < 2; col++) {
+                ctx.fillRect(
+                  25 + i * 40 + col * 12,
+                  h * 0.55 - bh + 8 + r * 12,
+                  6,
+                  6,
+                );
+              }
+            }
+            ctx.fillStyle = "rgba(0,0,0,0.7)";
+          });
+        }
+
+        // Gold accent line
+        ctx.strokeStyle = c.accent;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.55);
+        ctx.lineTo(w, h * 0.55);
+        ctx.stroke();
+      }
+
+      // Draw all canvases initially
+      for (let i = 0; i < 4; i++) drawPeriodCanvas(`canvas-${i}`, i);
+
+      /* About canvas */
+      function drawAboutCanvas() {
+        const canvas = document.getElementById("about-canvas");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+        const w = canvas.width,
+          h = canvas.height;
+
+        ctx.fillStyle = "#1a1510";
+        ctx.fillRect(0, 0, w, h);
+
+        // Decorative geometric pattern — traditional Kazakh ornament
+        ctx.strokeStyle = "rgba(201,168,76,0.2)";
+        ctx.lineWidth = 1;
+        const step = 40;
+        for (let x = 0; x < w; x += step) {
+          for (let y = 0; y < h; y += step) {
+            ctx.beginPath();
+            ctx.moveTo(x, y + step / 2);
+            ctx.lineTo(x + step / 2, y);
+            ctx.lineTo(x + step, y + step / 2);
+            ctx.lineTo(x + step / 2, y + step);
+            ctx.closePath();
+            ctx.stroke();
+          }
+        }
+
+        // Central ornament
+        const cx = w / 2,
+          cy = h / 2;
+        for (let r = 20; r < 120; r += 25) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(201,168,76,${0.4 - r / 400})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        // 8-pointed star
+        ctx.fillStyle = "rgba(201,168,76,0.15)";
+        ctx.save();
+        ctx.translate(cx, cy);
+        for (let i = 0; i < 8; i++) {
+          ctx.save();
+          ctx.rotate((i * Math.PI) / 4);
+          ctx.beginPath();
+          ctx.moveTo(0, -80);
+          ctx.lineTo(8, -8);
+          ctx.lineTo(0, 0);
+          ctx.lineTo(-8, -8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        ctx.fillStyle = "rgba(201,168,76,0.8)";
+        ctx.font = "bold 14px Cinzel, serif";
+        ctx.textAlign = "center";
+        ctx.fillText("✦", cx, cy + 5);
+      }
+      function login() {
+        console.log("Кнопка логина нажата");
+        // Здесь будет логика входа
+      }
+
+      /* ══════════════════════════════════════
+   CITY PANEL
+══════════════════════════════════════ */
+      const cityData = {
+        almaty: { name: "Алматы", sub: "Бывшая столица · Город яблок" },
+        "nur-sultan": { name: "Астана", sub: "Столица · Сердце степи" },
+        turkestan: {
+          name: "Туркестан",
+          sub: "Духовная столица · Священный город",
+        },
+        shymkent: { name: "Шымкент", sub: "Древний город на Шёлковом пути" },
+        taraz: { name: "Тараз", sub: "Один из старейших городов Казахстана" },
+        semey: { name: "Семей", sub: "Город на берегах Иртыша" },
+        aktobe: { name: "Актобе", sub: "Ворота западного Казахстана" },
+      };
+
+      const timeLabels = [
+        "Саки · VIII в. до н.э.",
+        "Тюрки · VII в.",
+        "Казахское ханство · XV в.",
+        "Современность · XXI в.",
+      ];
+      const timeDates = ["800 до н.э.", "650 н.э.", "1465 н.э.", "2025 н.э."];
+
+      let audioInterval = null;
+      let audioProgress = 0;
+      let audioPlaying = false;
+
+      /* ══════════════════════════════════════
+   ZHUZ MODAL
+══════════════════════════════════════ */
+      const ZHUZ_DATA = {
+        uly: {
+          nameRu: "Старший жуз",
+          nameKk: "Ұлы жүз",
+          rankLabel: "I · старшая ветвь (в родовом предании)",
+          rankBanner:
+            "Кто «старше»? Три жуза — это три большие родовые конфедерации одного народа, а не чинов в одной администрации. В эпосе и преданиях их часто сопоставляют с тремя линиями потомков: Ұлы жүз традиционно называют старшей ветвью, Орта жүз — средней, Кіші жүз — младшей. На практике власть и влияние менялись по эпохам; важно не путать родовую метафору с единой «пирамидой».",
+          body: "Ұлы жүз исторически опирался на юг: Жетысу, Сырдарья, связь степи с городами Шёлкового пути. Среди родов упоминают потомков уйсунов, канглы, дулатов и других групп, населявших эти земли века́ми. Классическое деление жуза — на ішкі (внутреннее крыло) и сыртқы (наружное): так роды группировались для курултая, похода и общего решения. Ниже приведена распространённая в учебной литературе схема; в устной традиции состав и отнесение отдельных ру́ могут различаться.",
+          inner: {
+            title: "Ішкі жүз — внутри",
+            hint: "Ядро союза в Жетысу и вдоль Сырдарьи.",
+            tribes: [
+              {
+                name: "Дулат",
+                note: "Крупнейшее объединение Ұлы жүз; тесно связано с Жетысу и Сырдарьёй.",
+              },
+              "Албан",
+              "Суан",
+            ],
+          },
+          outer: {
+            title: "Сыртқы жүз — снаружи",
+            hint: "Наружное крыло в той же общей схеме деления.",
+            tribes: [
+              "Шапырашты",
+              {
+                name: "Сыргелі (Сырымбет)",
+                note: "В источниках встречаются варианты названий и отнесений.",
+              },
+              "Ошакты",
+              "Ысты",
+            ],
+          },
+          footnote:
+            "Деление ішкі / сыртқы отражало родовую и военную организацию, а не «гражданский статус»; у разных авторов списки родов могут не совпадать дословно.",
+        },
+        orta: {
+          nameRu: "Средний жуз",
+          nameKk: "Орта жүз",
+          rankLabel: "II · средняя ветвь (в родовом предании)",
+          rankBanner:
+            "Орта жүз — «средний» между Ұлы и Кіші в родовой метафоре трёх союзов. Географически это центральная и северная степь, от Улытау к сибирским пределам; здесь формировались казахская государственность и многие известные би и батыры.",
+          body: "Средний жуз занимал сердце Великой степи: земли вокруг Улытау, Сарыарки, часть Северного Казахстана. Аргыны, найманы, кипчаки и канглы — роды, которые историки чаще всего связывают с этим союзом. Как и у других жузов, роды делили на внутреннее (ішкі) и наружное (сыртқы) крыло — удобная модель для совместных действий и родовой солидарности.",
+          inner: {
+            title: "Ішкі жүз — внутри",
+            hint: "В классической схеме сюда относят ядро среднестепных родов.",
+            tribes: [
+              {
+                name: "Арғын",
+                note: "Один из крупнейших ру́ Орта жүз; дал народу известных биев и ханов.",
+              },
+              "Қыпшақ",
+            ],
+          },
+          outer: {
+            title: "Сыртқы жүз — снаружи",
+            hint: "Наружное крыло — роды «внешнего» кольца в той же модели.",
+            tribes: [
+              {
+                name: "Найман",
+                note: "Тюркское происхождение имени рода; в составе казахов — важная ветвь.",
+              },
+              {
+                name: "Қаңлы",
+                note: "Связь с древними канглами; в разных списках может уточняться состав.",
+              },
+            ],
+          },
+          footnote:
+            "Состав Орта жүз в источниках XVIII–XIX вв. подробно описан историками; для краткой справки мы показываем учебную схему, а не полный академический реестр всех ру́.",
+        },
+        kishi: {
+          nameRu: "Младший жуз",
+          nameKk: "Кіші жүз",
+          rankLabel: "III · младшая ветвь (в родовом предании)",
+          rankBanner:
+            "Кіші жүз в предании — «младший брат» среди трёх союзов. Западные и приаральские степи, граница с соседними степными мирами; в эпоху джунгарских войн здесь особенно ярко проявилась роль западных родов.",
+          body: "Младший жуз держал западные рубежи: Приаралье, Прикаспий, западная степь. Алшыны, адай, табын, жаппасы, керейты и другие роды формировали военно-политическую мощь этого союза. Деление на ішкі и сыртқы здесь тоже применяли для родовых и военных союзов; конкретные списки в песнях, летописях и этнографии могут отличаться.",
+          inner: {
+            title: "Ішкі жүз — внутри",
+            hint: "Внутреннее крыло — ядро западного союза в распространённой схеме.",
+            tribes: [
+              {
+                name: "Алшыны",
+                note: "В том числе ветви байбақты, жетіру и др. в родовой классификации.",
+              },
+              "Жалайыр",
+            ],
+          },
+          outer: {
+            title: "Сыртқы жүз — снаружи",
+            hint: "Наружное крыло — роды внешнего контура в той же модели.",
+            tribes: [
+              "Табын",
+              {
+                name: "Адай",
+                note: "Известны как конники и защитники западных степей.",
+              },
+              "Жаппас",
+              "Керейт",
+              "Беріш",
+              "Тама",
+            ],
+          },
+          footnote:
+            "Западноказахстанские родовые связи особенно разнообразны; при детальном родословии лучше сверяться с этнографическими справочниками и семейной памятью рода.",
+        },
+      };
+
+      function escapeZhuzHtml(text) {
+        if (text == null) return "";
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      function zhuzTribeLi(item) {
+        if (typeof item === "string") {
+          return `<li>${escapeZhuzHtml(item)}</li>`;
+        }
+        const note = item.note ? `<em>${escapeZhuzHtml(item.note)}</em>` : "";
+        return `<li>${escapeZhuzHtml(item.name)}${note}</li>`;
+      }
+
+      function openZhuzModal(key) {
+        const d = ZHUZ_DATA[key];
+        if (!d) return;
+        document.getElementById("zhuz-modal-title").textContent = d.nameRu;
+        document.getElementById("zhuz-modal-kaz").textContent = d.nameKk;
+
+        const triple = ["uly", "orta", "kishi"]
+          .map((k) => {
+            const z = ZHUZ_DATA[k];
+            const cur = k === key ? " is-current" : "";
+            return `<div class="zhuz-triple-item${cur}"><strong>${escapeZhuzHtml(z.nameKk)}</strong><span>${escapeZhuzHtml(z.rankLabel)}</span></div>`;
+          })
+          .join("");
+
+        const innerLis = d.inner.tribes.map(zhuzTribeLi).join("");
+        const outerLis = d.outer.tribes.map(zhuzTribeLi).join("");
+
+        document.getElementById("zhuz-modal-content").innerHTML = `
+          <div class="zhuz-rank-banner">${escapeZhuzHtml(d.rankBanner)}</div>
+          <div class="zhuz-tree-connector">▼</div>
+          <div class="zhuz-triple">${triple}</div>
+          <p class="zhuz-body-text">${escapeZhuzHtml(d.body)}</p>
+          <div class="zhuz-split-grid">
+            <div class="zhuz-split-col">
+              <div class="zhuz-split-label">${escapeZhuzHtml(d.inner.title)}</div>
+              <div class="zhuz-split-hint">${escapeZhuzHtml(d.inner.hint)}</div>
+              <ul class="zhuz-tribe-list">${innerLis}</ul>
+            </div>
+            <div class="zhuz-split-col">
+              <div class="zhuz-split-label">${escapeZhuzHtml(d.outer.title)}</div>
+              <div class="zhuz-split-hint">${escapeZhuzHtml(d.outer.hint)}</div>
+              <ul class="zhuz-tribe-list">${outerLis}</ul>
+            </div>
+          </div>
+          <p class="zhuz-footnote">${escapeZhuzHtml(d.footnote)}</p>
+        `;
+
+        document.getElementById("zhuz-modal-overlay").classList.add("open");
+      }
+
+      function closeZhuzModal() {
+        document.getElementById("zhuz-modal-overlay").classList.remove("open");
+      }
+
+      function openCityPanel(cityId, initialPeriod = 0) {
+        const city = cityData[cityId] || cityData.almaty;
+        document.getElementById("panel-city-name").textContent = city.name;
+        document.getElementById("panel-city-sub").textContent = city.sub;
+        document.getElementById("city-panel").classList.add("open");
+        const slider = document.getElementById("time-slider");
+        slider.value = initialPeriod;
+        changeTime(initialPeriod);
+      }
+
+      function closeCityPanel() {
+        document.getElementById("city-panel").classList.remove("open");
+        stopAudio();
+      }
+
+      function changeTime(val) {
+        val = parseInt(val);
+        document
+          .querySelectorAll(".content-period")
+          .forEach((p) => p.classList.remove("active"));
+        document.getElementById(`period-${val}`).classList.add("active");
+        document.getElementById("era-label").textContent = timeLabels[val];
+        document.getElementById("time-display").textContent = timeDates[val];
+        const pct = (val / 3) * 100;
+        document
+          .getElementById("time-slider")
+          .style.setProperty("--pct", pct + "%");
+        stopAudio();
+      }
+
+      function toggleAudio() {
+        if (audioPlaying) {
+          stopAudio();
+          return;
+        }
+        audioPlaying = true;
+        document.getElementById("play-btn").textContent = "⏸";
+        const dur = 45;
+        const startProgress = audioProgress;
+        const startTime = Date.now();
+        audioInterval = setInterval(() => {
+          const elapsed = (Date.now() - startTime) / 1000;
+          audioProgress = Math.min(startProgress + elapsed, dur);
+          const pct = (audioProgress / dur) * 100;
+          document.getElementById("audio-bar").style.width = pct + "%";
+          const mins = Math.floor(audioProgress / 60);
+          const secs = Math.floor(audioProgress % 60);
+          document.getElementById("audio-time").textContent =
+            `${mins}:${secs.toString().padStart(2, "0")}`;
+          if (audioProgress >= dur) {
+            stopAudio();
+            audioProgress = 0;
+          }
+        }, 100);
+      }
+
+      function stopAudio() {
+        audioPlaying = false;
+        document.getElementById("play-btn").textContent = "▶";
+        clearInterval(audioInterval);
+      }
+
+      /* ══════════════════════════════════════
+   MAP
+══════════════════════════════════════ */
+      function highlightRegion() {
+        /* Карта — растровое фото; макрорегионы не подсвечиваются */
+      }
+
+      /* ══════════════════════════════════════
+   MODAL
+══════════════════════════════════════ */
+      function openModal() {
+        document.getElementById("modal-overlay").classList.add("open");
+      }
+      function closeModal() {
+        document.getElementById("modal-overlay").classList.remove("open");
+      }
+      async function register() {
+        const name =
+          (document.getElementById("reg-name")?.value || "").trim() || "Гость";
+        const email = (
+          document.getElementById("reg-email")?.value || ""
+        ).trim();
+        const pass = document.getElementById("reg-pass")?.value || "";
+        const regionSel = document.getElementById("reg-region");
+        const region = regionSel
+          ? regionSel.options[regionSel.selectedIndex].text
+          : "";
+
+        if (!email) {
+          alert("Укажите email.");
+          return;
+        }
+
+        const supabaseReady =
+          window.TarikhSupabase && window.TarikhSupabase.isReady();
+
+        if (supabaseReady) {
+          if (pass.length < 6) {
+            alert("Пароль не менее 6 символов (нужен для Supabase).");
+            return;
+          }
+          try {
+            await Auth.register(email, pass, name, region);
+          } catch (e) {
+            alert("Ошибка регистрации: " + e.message);
+            return;
+          }
+        }
+
+        try {
+          localStorage.setItem(
+            "tarikh_profile",
+            JSON.stringify({ name, email, region, ts: Date.now() }),
+          );
+        } catch (_) {}
+
+        closeModal();
+        window.location.href = "guide.html";
+      }
+
+      /* ══════════════════════════════════════
+   REVEAL ON SCROLL
+══════════════════════════════════════ */
+      const revealEls = document.querySelectorAll(".reveal");
+      const revealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) e.target.classList.add("visible");
+          });
+        },
+        { threshold: 0.1 },
+      );
+      revealEls.forEach((el) => revealObserver.observe(el));
+
+      /* ══════════════════════════════════════
+   LOADER
+══════════════════════════════════════ */
+      window.addEventListener("load", () => {
+        drawAboutCanvas();
+        setTimeout(() => {
+          document.getElementById("loader").classList.add("hidden");
+        }, 1800);
+      });
+
+      window.addEventListener("resize", drawAboutCanvas);
+
+      /* Keyboard */
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeZhuzModal();
+          closeModal();
+          closeCityPanel();
+        }
+      });
+
+      window.login = login;
+      window.register = register;
+      window.closeModal = closeModal;
+      window.openModal = openModal;
+      window.toggleAudio = toggleAudio;
+      window.openCityPanel = openCityPanel;
+      window.closeCityPanel = closeCityPanel;
+      window.changeTime = changeTime;
+      window.highlightRegion = highlightRegion;
+      window.openZhuzModal = openZhuzModal;
+      window.closeZhuzModal = closeZhuzModal;
+    </script>
+  </body>
+</html>
